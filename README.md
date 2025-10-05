@@ -1,6 +1,4 @@
-好的，我将为您完成这份《算法设计与分析》作业中的第 2、3、4、5 题。我会严格按照算法题的规范作答，包括**核心思想**、**伪代码**和**时间复杂度分析**。
 
----
 
 ### **2. 生产任务延迟分析问题 (19分)**
 
@@ -252,35 +250,116 @@ Function MergeSortAndCount(P, low, high, L, U)
 #### 伪代码
 
 ```
+// --- 数据结构定义 ---
+Struct Vector
+  x: real
+  y: real
+
+Struct Point
+  x: real
+  y: real
+
+// --- 主算法 ---
 Algorithm MinimizeVectorSum(vectors, n)
   Input: n 个向量 v[1..n]
   Output: 最小的模长
 
   // 1. 创建规范化点集 P
-  P = new list of n points
+  P = new list of n Points
   for i from 1 to n:
-    P[i] = new Point(|v[i].x|, |v[i].y|)
+    P[i] = new Point(|vectors[i].x|, |vectors[i].y|)
 
   // 2. 调用分治算法求解最近点对的距离平方
-  // (该函数内部会首先按 x 排序)
   min_dist_sq = FindClosestPair(P, n)
 
   // 3. 返回最终结果
   return sqrt(min_dist_sq)
 
-// --- 辅助函数：分治法求最近点对 ---
-Function FindClosestPair(P, n)
-  // ... 此处省略了标准的平面最近点对分治算法的伪代码 ...
-  // 其核心逻辑是：
-  // 1. 按 x 坐标排序 P
-  // 2. 递归调用 solve(P, start, end)
-  // 3. solve 函数中：
-  //    a. 基线条件：点少时暴力求解
-  //    b. 分解：找到中点 mid
-  //    c. 解决：递归调用 solve(P, start, mid) 和 solve(P, mid+1, end)，得最小距离 d
-  //    d. 合并：处理中间 2d 宽度的条带区域，寻找更近的点对并更新 d
 
-  // 返回最终的最小距离的平方
+// --- 平面最近点对算法 (主入口) ---
+Function FindClosestPair(P, n)
+  Input: n 个点的列表 P
+  Output: 最近点对的距离的平方
+
+  // 1. 预排序: 将所有点按 x 坐标升序排列
+  sort(P, by_x_coordinate)
+
+  // 2. 调用递归函数开始分治过程
+  return FindClosestPairRecursive(P, 1, n)
+
+
+// --- 递归分治函数 ---
+Function FindClosestPairRecursive(P, start, end)
+  Input: 点集 P 的一个子集，由索引 [start, end] 定义
+  Output: 该子集中最近点对的距离的平方
+
+  // --- 基线条件: 如果点数很少，直接暴力计算 ---
+  num_points = end - start + 1
+  if num_points <= 3:
+    return BruteForceClosest(P, start, end)
+
+  // --- 1. 分解 (Divide) ---
+  mid = floor((start + end) / 2)
+  mid_point = P[mid]
+
+  // --- 2. 解决 (Conquer) ---
+  // 递归求解左半部分和右半部分的最近点对
+  d_sq_left = FindClosestPairRecursive(P, start, mid)
+  d_sq_right = FindClosestPairRecursive(P, mid + 1, end)
+
+  min_d_sq = min(d_sq_left, d_sq_right)
+
+  // --- 3. 合并 (Combine) ---
+  // 创建一个列表来存储在中间条带区域的点
+  strip = new list of Points
+  // 找出所有 x 坐标与分割线距离小于 sqrt(min_d_sq) 的点
+  for i from start to end:
+    if (P[i].x - mid_point.x)^2 < min_d_sq:
+      strip.add(P[i])
+
+  // 在条带内寻找更近的点对
+  min_d_sq = min(min_d_sq, FindClosestInStrip(strip))
+
+  return min_d_sq
+
+
+// --- 辅助函数：在条带区域中寻找最近点 ---
+Function FindClosestInStrip(strip)
+  Input: 一个点集 strip
+  Output: strip 中最近点对的距离的平方
+
+  min_d_sq_strip = infinity
+  
+  // 1. 将条带内的点按 y 坐标升序排序
+  sort(strip, by_y_coordinate)
+
+  // 2. 遍历条带内的点
+  for i from 1 to strip.size():
+    // 3. 对每个点，只检查其后有限个点
+    // 优化：如果 y 坐标之差已经超过已知最小距离，则后续的点无需再比较
+    for j from i + 1 to strip.size():
+      if (strip[j].y - strip[i].y)^2 >= min_d_sq_strip:
+        break // 剪枝
+      
+      dist_sq = DistanceSquared(strip[i], strip[j])
+      min_d_sq_strip = min(min_d_sq_strip, dist_sq)
+
+  return min_d_sq_strip
+
+
+// --- 辅助函数：暴力求解小规模问题 ---
+Function BruteForceClosest(P, start, end)
+  min_d_sq = infinity
+  for i from start to end:
+    for j from i + 1 to end:
+      dist_sq = DistanceSquared(P[i], P[j])
+      min_d_sq = min(min_d_sq, dist_sq)
+  return min_d_sq
+
+
+// --- 辅助函数：计算两点距离的平方 ---
+Function DistanceSquared(p1, p2)
+  return (p1.x - p2.x)^2 + (p1.y - p2.y)^2
 ```
 
 #### 时间复杂度分析
